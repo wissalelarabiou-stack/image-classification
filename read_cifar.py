@@ -1,22 +1,39 @@
-import pickle    
+import pickle
+import numpy as np   
+
 def read_cifar_batch(file):
-    #lire le fichier data/cifar-10-batches-py
     with open(file, 'rb') as fo:
-        dict = pickle.load(fo, encoding='bytes')
-    return dict
-def load_cifar10_data(data_dir):
-    #charger les 5 batches d'entrainement et le batch de test
-    train_data = []
-    train_labels = []
+        batch = pickle.load(fo, encoding='bytes')
+    data = batch[b'data'].astype(np.float32)
+    labels = np.array(batch[b'labels'], dtype=np.int64)
+    return data, labels
+
+def read_cifar(file_path):
     for i in range(1, 6):
-        batch = read_cifar_batch(f'{data_dir}/data_batch_{i}')
-        train_data.append(batch[b'data'])
-        train_labels += batch[b'labels']
-    train_data = np.concatenate(train_data)
-    train_labels = np.array(train_labels)
-
-    test_batch = read_cifar_batch(f'{data_dir}/test_batch')
-    test_data = test_batch[b'data']
-    test_labels = np.array(test_batch[b'labels'])
-
-    return (train_data, train_labels), (test_data, test_labels)
+        batch_file = f'{file_path}/data_batch_{i}'
+        batch_data, batch_labels = read_cifar_batch(batch_file)
+        if i == 1:
+            data = batch_data
+            labels = batch_labels
+        else:
+            data = np.vstack((data, batch_data))
+            labels = np.concatenate((labels, batch_labels))
+    test_batch_file = f'{file_path}/test_batch'
+    test_data, test_labels = read_cifar_batch(test_batch_file)
+    data = np.vstack((data, test_data))
+    labels = np.concatenate((labels, test_labels))
+    return data, labels
+  
+def split_dataset(data, labels, split=0.9,random_state=42):
+    np.random.seed(random_state)  # For reproducibility
+    total_size = data.shape[0]
+    train_size = int(total_size * split)
+    indices = np.arange(total_size)
+    np.random.shuffle(indices)
+    train_indices = indices[:train_size]
+    test_indices = indices[train_size:]
+    data_train = data[train_indices]
+    labels_train = labels[train_indices]
+    data_test = data[test_indices]
+    labels_test = labels[test_indices]
+    return (data_train, labels_train), (data_test, labels_test)
