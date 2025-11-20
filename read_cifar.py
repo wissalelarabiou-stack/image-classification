@@ -24,7 +24,7 @@ def read_cifar(file_path):
     labels = np.concatenate((labels, test_labels))
     return data, labels
   
-def split_dataset(data, labels, split=0.9,random_state=42):
+def split_dataset(data, labels, split=0.9,random_state=1):
     np.random.seed(random_state)  # For reproducibility
     total_size = data.shape[0]
     train_size = int(total_size * split)
